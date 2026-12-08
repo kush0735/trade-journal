@@ -158,7 +158,7 @@ ${ts.map(t=>`<tr data-go="trade-${esc(t.id)}"><td class="muted">${t.n}</td><td c
 function vTrades(){let ft=filt(T);const need=ft.filter(t=>!t.done).length;
  if(UI.status==='todo')ft=ft.filter(t=>!t.done);if(UI.status==='done')ft=ft.filter(t=>t.done);if(UI.setup)ft=ft.filter(t=>(t.rv.setup||'No setup')===UI.setup);
  const s=stats(ft);const seg=(v,l)=>`<button data-act="status" data-v="${v}" aria-pressed="${UI.status===v}">${l}</button>`;
- return`<section class="band wrap"><div class="thead"><h1>Trades</h1><p class="muted" style="margin:0">${s.n} shown · <span class="${cls(s.net)}">${money(s.net,1)}</span> · ${pct(s.wr)} win rate</p></div>
+ return`<section class="band wrap"><div class="thead"><h1>Trades</h1><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><p class="muted" style="margin:0">${s.n} shown · <span class="${cls(s.net)}">${money(s.net,1)}</span> · ${pct(s.wr)} win rate</p><a class="btn acc" href="#new-trade" style="display:inline-flex;align-items:center;text-decoration:none">+ Add trade</a></div></div>
 ${filters()}<div class="ctl"><div class="seg">${seg('all','All')}${seg('todo','To review ('+need+')')}${seg('done','Reviewed')}</div>
 <select data-ui="setup" aria-label="Setup"><option value="">All setups</option>${[...C().setups,'No setup'].map(x=>`<option${UI.setup===x?' selected':''}>${esc(x)}</option>`).join('')}</select></div>
 <div class="panel" style="margin-top:14px;padding:6px 8px">${ft.length?tradeRows([...ft].reverse()):`<div class="empty">${T.length?'No trades match these filters.':'No trades yet. <a href="#import">Import a Tradovate CSV</a> to start.'}</div>`}</div></section>`}
@@ -207,10 +207,10 @@ ${f('Gross',money(t.gross),cls(t.gross))}${f('Commission',money(t.comm))}${f('Ho
 <div class="panel"><h2>Screenshots</h2>${shotGrid('reviews',t.id,rv.shots)}</div>
 <div class="panel" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
 <label class="toggle"><input type="checkbox" data-act="done" data-id="${esc(t.id)}" ${t.done?'checked':''}> Review complete</label>
-<div style="display:flex;gap:8px;flex-wrap:wrap">${nx?`<button class="btn pri" data-act="go" data-v="trade-${esc(nx.id)}">Next trade ›</button>`:''}<button class="btn danger" data-act="deltrade" data-id="${esc(t.id)}">Delete trade</button></div></div></section>`}
+<div style="display:flex;gap:8px;flex-wrap:wrap">${nx?`<button class="btn pri" data-act="go" data-v="trade-${esc(nx.id)}">Next trade ›</button>`:''}${t.id.startsWith('M')?`<a class="btn" href="#edit-${esc(t.id)}" style="display:inline-flex;align-items:center;text-decoration:none">Edit trade</a>`:''}<button class="btn danger" data-act="deltrade" data-id="${esc(t.id)}">Delete trade</button></div></div></section>`}
 
 function vImport(){const p=UI.preview;
- return`<section class="band wrap stack-gap"><h1>Import trades</h1>
+ return`<section class="band wrap stack-gap"><div class="thead"><h1>Import trades</h1><a class="btn" href="#new-trade" style="display:inline-flex;align-items:center;text-decoration:none">+ Add a trade by hand</a></div>
 <div class="panel"><h2>Tradovate performance CSV</h2><p class="muted" style="margin:4px 0 0">Use the Performance export from Tradovate, the same file you used to paste into the RAW_Fills tab. Fills already in the journal are skipped, so importing the same file twice is safe.</p>
 <div class="drop" data-drop="csv">Drop the CSV here or <label>choose a file<input type="file" accept=".csv,text/csv" hidden data-csv="1"></label></div>
 ${p?(p.err?`<p class="dn" style="margin-top:12px">${esc(p.err)}</p>`:`<div style="margin-top:14px"><p><b>${p.add.length}</b> new fill${p.add.length===1?'':'s'} from ${esc(nice(p.from))} to ${esc(nice(p.to))}${p.dup?`, ${p.dup} already in the journal`:''}.</p>
@@ -232,16 +232,57 @@ ${area('sessions','Session start times, ET (HH:MM Name)',c.sessions.map(s=>s.t+'
 <div class="panel"><h2>Account</h2><p class="muted" style="margin:4px 0 12px">Signed in as ${esc(USER?.email||'')}</p><button class="btn" data-act="signout">Sign out</button></div></section>`}
 const instRow=i=>`<tr><td><input class="field" name="root" value="${esc(i.root)}" style="width:80px"></td><td><input class="field" name="name" value="${esc(i.name||'')}"></td><td><input class="field" name="tick" type="number" step="any" value="${esc(i.tick)}" style="width:90px"></td><td><input class="field" name="pv" type="number" step="any" value="${esc(i.pv)}" style="width:100px"></td><td><input class="field" name="comm" type="number" step="any" value="${esc(i.comm)}" style="width:100px"></td><td><button type="button" class="btn danger" data-act="delinst" aria-label="Remove">×</button></td></tr>`;
 
+/* ---------- manual trade entry ---------- */
+const nowLocal=()=>{const d=new Date();return today()+'T'+P2(d.getHours())+':'+P2(d.getMinutes())};
+const exitRow=(x={})=>`<div class="xrow">
+<label><span class="lbl">Qty</span><input class="field" name="xq" type="number" min="1" step="1" inputmode="numeric" value="${esc(x.q||'')}" required></label>
+<label><span class="lbl">Exit price</span><input class="field" name="xp" type="number" step="any" inputmode="decimal" value="${esc(x.p??'')}" required></label>
+<label><span class="lbl">Exit time</span><input class="field" name="xt" type="datetime-local" step="1" value="${esc(x.t||'')}" required></label>
+<button type="button" class="btn danger" data-act="delexit" aria-label="Remove exit">×</button></div>`;
+function vEntry(id){let t=null;if(id){t=T.find(x=>x.id===id);if(!t||!id.startsWith('M'))return`<section class="band wrap"><div class="empty">Only trades added by hand can be edited here. <a href="#trades">Back to trades</a></div></section>`}
+ const c=C(),roots=c.inst.map(i=>i.root);const et=t?t.et.slice(0,19):nowLocal();
+ const exits=t?t.fills.map(f=>({q:f.q,p:t.long?f.sp:f.bp,t:(t.long?f.st:f.bt).slice(0,19)})):[{t:''}];
+ return`<section class="band wrap stack-gap"><div><a href="${t?'#trade-'+esc(t.id):'#trades'}" class="muted">← ${t?'Back to trade':'Trades'}</a><h1 style="margin-top:6px">${t?'Edit trade':'Add a trade'}</h1></div>
+<form id="entryf" class="panel" data-id="${esc(id||'')}" novalidate>
+<div class="grid" style="gap:0 14px;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr))">
+<label><span class="lbl">Instrument</span><select class="field" name="root">${roots.map(r=>`<option${t&&t.root===r?' selected':''}>${esc(r)}</option>`).join('')}</select></label>
+<label><span class="lbl">Contract month <span class="muted">(optional, e.g. Z6)</span></span><input class="field" name="mon" maxlength="3" value="${esc(t?t.sym.slice(t.root.length):'')}" autocapitalize="characters"></label>
+<div><span class="lbl">Direction</span><div class="seg" style="display:flex"><button type="button" data-act="dir" data-v="Long" aria-pressed="${!t||t.long}" style="flex:1">Long</button><button type="button" data-act="dir" data-v="Short" aria-pressed="${!!t&&!t.long}" style="flex:1">Short</button></div><input type="hidden" name="dir" value="${!t||t.long?'Long':'Short'}"></div>
+<label><span class="lbl">Entry price</span><input class="field" name="ep" type="number" step="any" inputmode="decimal" value="${esc(t?t.ep:'')}" required></label>
+<label><span class="lbl">Entry time (ET)</span><input class="field" name="et" type="datetime-local" step="1" value="${esc(et)}" required></label></div>
+<h3 style="margin-top:20px">Exits</h3><p class="muted" style="margin:4px 0 0;font-size:14px">Add a row for each partial exit. Total contracts come from these rows.</p>
+<div id="exits">${exits.map(exitRow).join('')}</div>
+<button type="button" class="btn" data-act="addexit" style="margin-top:10px">+ Add exit</button>
+<div id="entryprev" class="muted" style="margin-top:16px;font-size:15px"></div>
+<div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button class="btn pri" type="submit">${t?'Save changes':'Add trade'}</button><a class="btn" href="${t?'#trade-'+esc(t.id):'#trades'}" style="display:inline-flex;align-items:center;text-decoration:none">Cancel</a></div>
+<p id="entrymsg" class="dn" style="margin:12px 0 0"></p></form></section>`}
+function readEntry(f){const g=n=>f.querySelector(`[name=${n}]`).value.trim(),root=g('root'),I=inst(root),long=g('dir')==='Long',ep=+g('ep');
+ const sec=v=>v.length===16?v+':00':v;const et=sec(g('et'));
+ const xs=[...f.querySelectorAll('.xrow')].map(r=>({q:+r.querySelector('[name=xq]').value,p:+r.querySelector('[name=xp]').value,t:sec(r.querySelector('[name=xt]').value)}));
+ let err='';if(!g('ep')||!ep)err='Enter the entry price.';else if(!g('et'))err='Enter the entry time.';else if(!xs.length)err='Add at least one exit.';
+ else if(xs.some(x=>!(x.q>0)||!x.p||!x.t))err='Fill in contracts, price and time for every exit.';else if(xs.some(x=>x.t<=et))err='Each exit time must be after the entry time.';
+ else if(!I.pv)err='Set a point value for '+root+' in Settings first.';
+ const pnl=xs.reduce((a,x)=>a+(long?x.p-ep:ep-x.p)*x.q*(+I.pv||0),0),q=xs.reduce((a,x)=>a+x.q,0);
+ return{err,root,long,ep,et,xs,pnl:r2(pnl),q,sym:root+g('mon').toUpperCase(),comm:r2(q*(+I.comm||0))}}
+function entryPreview(){const f=$('#entryf');if(!f)return;const e=readEntry(f),el=$('#entryprev');
+ el.innerHTML=e.q&&e.ep&&e.xs.every(x=>x.p)?`${e.q} contract${e.q>1?'s':''} · gross <b class="${cls(e.pnl)}">${money(e.pnl,1)}</b> · net after commission <b class="${cls(e.pnl-e.comm)}">${money(e.pnl-e.comm,1)}</b>`:''}
+async function saveEntry(f){const e=readEntry(f),msg=$('#entrymsg');if(e.err){msg.textContent=e.err;return}msg.textContent='';
+ const old=f.dataset.id,id=old||'M'+Date.now().toString(36).toUpperCase()+Math.random().toString(36).slice(2,5).toUpperCase(),I=inst(e.root);
+ const rows=e.xs.map((x,i)=>{const xid=id+'-X'+(i+1),p=r2((e.long?x.p-e.ep:e.ep-x.p)*x.q*I.pv);
+  return e.long?{sym:e.sym,b:id,s:xid,q:x.q,bp:e.ep,sp:x.p,p,bt:e.et,st:x.t}:{sym:e.sym,b:xid,s:id,q:x.q,bp:x.p,sp:e.ep,p,bt:x.t,st:e.et}});
+ status('Saving…');try{if(old){const t=T.find(x=>x.id===old);if(t)await api.deleteFills(new Set(t.fills.map(x=>x.b+'-'+x.s)))}
+  await api.insertFills(rows);await reload();status('Saved');location.hash='trade-'+id}catch(err){console.warn(err);status('Couldn’t save');msg.textContent='Couldn’t save: '+(err.message||err)}}
+
 /* ---------- render ---------- */
 let pendingRender=false;
 function busy(){const a=document.activeElement;return a&&$('#main').contains(a)&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&a.type!=='checkbox'&&a.type!=='file'))}
 function changed(){T=build();if(busy()){pendingRender=true;return}render(true)}
-function render(keep){const h=location.hash.slice(1)||'dashboard';const v=h.startsWith('trade-')?'trades':h.startsWith('day-')?'dashboard':h;
+function render(keep){const h=location.hash.slice(1)||'dashboard';const v=h.startsWith('trade-')||h==='new-trade'||h.startsWith('edit-')?'trades':h.startsWith('day-')?'dashboard':h;
  for(const a of document.querySelectorAll('#nav a'))a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v);
  if(!S.rd.f||!S.rd.r)return;const y=window.scrollY;let html;
- if(h.startsWith('trade-'))html=vTrade(h.slice(6));else if(h.startsWith('day-'))html=vDay(h.slice(4));
+ if(h.startsWith('trade-'))html=vTrade(h.slice(6));else if(h==='new-trade')html=vEntry();else if(h.startsWith('edit-'))html=vEntry(h.slice(5));else if(h.startsWith('day-'))html=vDay(h.slice(4));
  else if(h==='trades')html=vTrades();else if(h==='import')html=vImport();else if(h==='settings')html=vSettings();else html=vDash();
- $('#main').innerHTML=html;hydrate();roEq.disconnect();if($('#eq')){roEq.observe($('#eq'));drawEq()}
+ $('#main').innerHTML=html;hydrate();entryPreview();roEq.disconnect();if($('#eq')){roEq.observe($('#eq'));drawEq()}
  if(keep)window.scrollTo(0,y)}
 addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
 $('#main').addEventListener('focusout',()=>setTimeout(()=>{if(pendingRender&&!busy()){pendingRender=false;render(true)}},150));
@@ -267,6 +308,9 @@ main.addEventListener('click',async e=>{const el=e.target.closest('[data-act],[d
  else if(a==='clearfills'){if(!await ask('Delete all fills?','Every imported trade is removed. Type DELETE to confirm.','DELETE'))return;await removeFills(null)}
  else if(a==='dlcsv')download('trades-'+today()+'.csv',tradesCSV(),'text/csv');else if(a==='dljson')download('journal-backup-'+today()+'.json',JSON.stringify({fills:[...S.fills.values()],reviews:S.reviews,days:S.days,settings:C()}),'application/json');
  else if(a==='restorepaste')restore($('#bk').value);else if(a==='signout'){await api.signOut();location.reload()}
+ else if(a==='addexit'){const rows=[...document.querySelectorAll('.xrow')],last=rows.at(-1);$('#exits').insertAdjacentHTML('beforeend',exitRow({t:last?last.querySelector('[name=xt]').value:''}));entryPreview()}
+ else if(a==='delexit'){if(document.querySelectorAll('.xrow').length>1)el.closest('.xrow').remove();entryPreview()}
+ else if(a==='dir'){for(const b of el.parentNode.children)b.setAttribute('aria-pressed',b===el);el.closest('div').parentNode.querySelector('[name=dir]').value=el.dataset.v;entryPreview()}
  else if(a==='addinst'){$('#insts tbody').insertAdjacentHTML('beforeend',instRow({root:'',name:'',tick:'',pv:'',comm:''}))}
  else if(a==='delinst')el.closest('tr').remove()});
 main.addEventListener('change',e=>{const el=e.target;
@@ -278,7 +322,8 @@ main.addEventListener('change',e=>{const el=e.target;
  if(el.dataset.csv&&el.files[0])readCSV(el.files[0]);
  if(el.dataset.restore&&el.files[0])el.files[0].text().then(restore)});
 main.addEventListener('input',e=>{const el=e.target;if(!el.dataset.f||el.dataset.act)return;const v=el.dataset.num?(el.value===''?'':+el.value):el.value;edit(el.dataset.k,el.dataset.id,{[el.dataset.f]:v},800)});
-main.addEventListener('submit',e=>{e.preventDefault();saveSettings(e.target)});
+main.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='entryf')saveEntry(e.target);else saveSettings(e.target)});
+main.addEventListener('input',e=>{if(e.target.closest('#entryf'))entryPreview()});
 main.addEventListener('dragover',e=>{const d=e.target.closest('[data-drop]');if(d){e.preventDefault();d.classList.add('over')}});
 main.addEventListener('dragleave',e=>{const d=e.target.closest('[data-drop]');if(d)d.classList.remove('over')});
 main.addEventListener('drop',e=>{const d=e.target.closest('[data-drop]');if(!d)return;e.preventDefault();d.classList.remove('over');const fs=[...e.dataTransfer.files];

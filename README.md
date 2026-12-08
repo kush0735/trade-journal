@@ -44,6 +44,7 @@ Open the app in Safari, tap **Share → Add to Home Screen**. It opens full scre
 
 1. Export the Performance CSV from Tradovate.
 2. **Import**: drop the file in. Fills already in the journal are skipped, so importing the same file twice is safe.
+   No export handy? **Trades → + Add trade** lets you enter a trade by hand: instrument, direction, entry, and one row per exit for partials. Trades added this way can be edited later from their page.
 3. **Trades → To review**: open each trade, set the bias, setup, grade and notes, upload or paste screenshots, and tick **Review complete**.
 
 ## Notes
