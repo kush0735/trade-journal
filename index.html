@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trade Journal</title>
+<meta name="theme-color" content="#141517">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Journal">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, exact, a tool used every session; numbers first, no decoration.
+   IDEA: a precision instrument; the equity curve is the long scale, the readout sits above it.
+   PICTURE: full-width equity curve with an orange pointer on the latest balance.
+   COLOUR and TYPE: aluminium and black with one orange pointer, night graphite; Geist with tabular figures.
+   LAYOUT: sticky bar with views; readout, scale, controls, then calendar and breakdown panels. */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#f7f7f8,#1c1d21);--ink:light-dark(#0b0b0c,#ececee);--mute:light-dark(#5b5e66,#9c9ea6);--line:light-dark(#cfd1d6,#2d2f35);--acc:light-dark(#ff4f00,#ff6a26);--up:light-dark(#0a7a3d,#3ddc84);--dn:light-dark(#c62a21,#ff6159);--field:light-dark(#ffffff,#121316)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance;font-weight:600}h2{font-size:20px}h3{font-size:15px}
+.band{padding:clamp(18px,3vw,36px) max(4vw,14px)}.wrap{max-width:1240px;margin:0 auto}
+.up{color:var(--up)}.dn{color:var(--dn)}.muted{color:var(--mute)}.nw{white-space:nowrap}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<style>
+.bar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;padding:10px max(4vw,14px)}
+.brand{font-weight:700;font-size:17px;display:flex;align-items:center;gap:8px;margin-right:auto}
+.brand i{width:10px;height:10px;border-radius:50%;background:var(--acc);display:block}
+nav{display:flex;gap:2px;flex-wrap:wrap}
+nav a{color:var(--mute);text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:500;min-height:44px;display:flex;align-items:center}
+nav a[aria-current]{color:var(--ink);background:var(--panel);box-shadow:inset 0 -2px 0 var(--acc)}
+#savestate{font-size:13px;color:var(--mute);min-width:70px;text-align:right}
+@media(max-width:600px){#savestate{position:absolute;right:max(4vw,14px);top:14px}}
+</style>
+<header class="bar"><div class="wrap">
+<div class="brand"><i></i>Trade Journal</div>
+<nav id="nav"><a href="#dashboard">Dashboard</a><a href="#trades">Trades</a><a href="#import">Import</a><a href="#settings">Settings</a></nav>
+<span id="savestate" aria-live="polite"></span>
+</div></header>
+
+<style>
+.hero h1{font-size:clamp(40px,7vw,64px);letter-spacing:-.02em}
+.readout{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 32px}
+.readout .sub{margin:6px 0 0;color:var(--mute)}
+.readout .bal{margin-left:auto;text-align:right}.readout .bal b{display:block;font-size:22px}
+.eq{min-height:clamp(220px,34vw,360px);margin-top:14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.ctl select,.ctl input,.field{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--field);font-size:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(160px,45%),1fr));gap:10px}
+.kpi{background:var(--panel);padding:14px 16px;border:1px solid var(--line);border-radius:10px}.kpi span{display:block;font-size:13px;color:var(--mute)}.kpi b{display:block;font-size:24px;font-weight:600;margin:2px 0}.kpi small{font-size:13px;color:var(--mute)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.panel>h2,.panel>h3{margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:14px}
+.stack-gap>*+*{margin-top:14px}
+.empty{padding:40px 16px;text-align:center;color:var(--mute)}
+.btn{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-weight:500}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.acc{background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn.danger{color:var(--dn);border-color:color-mix(in srgb,var(--dn) 40%,var(--line))}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+a{color:inherit}
+</style>
+<main id="main"><div class="band wrap empty" id="loading">Loading your journal…</div></main>
+
+<style>
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .h{font-size:12px;color:var(--mute);text-align:center;padding:2px 0}
+.cal a,.cal div.c{min-height:64px;border-radius:8px;padding:6px;font-size:12px;text-decoration:none;display:flex;flex-direction:column;justify-content:space-between;border:1px solid var(--line);background:var(--field)}
+.cal div.c{opacity:.45}.cal .x{visibility:hidden}
+.cal b{font-size:13px;font-weight:600}.cal .flag{color:var(--acc);font-weight:700}
+.calhead{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}.calhead h2{margin-right:auto}
+@media(max-width:520px){.cal a,.cal div.c{min-height:52px;padding:4px}.cal small{display:none}.cal b{font-size:11px}}
+.bk{width:100%;border-collapse:collapse;font-size:14px}
+.bk th{font-weight:500;color:var(--mute);text-align:right;font-size:12px;padding:4px 6px}.bk th:first-child{text-align:left}
+.bk td{padding:7px 6px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+.bk td:first-child{text-align:left;white-space:normal}
+.barc{position:relative;height:6px;background:var(--line);border-radius:3px;margin-top:4px;overflow:hidden}
+.barc i{position:absolute;top:0;bottom:0;border-radius:3px}
+.hist{display:flex;align-items:flex-end;gap:6px;height:170px;padding-top:10px}
+.hist div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:12px}
+.hist i{display:block;width:100%;border-radius:4px 4px 0 0;min-height:2px}
+.hist span{color:var(--mute);margin-top:4px;white-space:nowrap;font-size:11px}
+</style>
+
+<style>
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{font-size:12px;font-weight:500;color:var(--mute);text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+.tbl td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl tr[data-go]{cursor:pointer}.tbl tr[data-go]:hover td{background:color-mix(in srgb,var(--acc) 6%,transparent)}
+.tbl .num{text-align:right;white-space:nowrap}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--line);vertical-align:middle;margin-right:6px}.dot.on{background:var(--up)}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;background:var(--line)}
+.pill.long{background:color-mix(in srgb,var(--up) 16%,transparent);color:var(--up)}.pill.short{background:color-mix(in srgb,var(--dn) 16%,transparent);color:var(--dn)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:var(--field);padding:8px 12px;min-height:44px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+
+<style>
+.thead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.thead h1{font-size:clamp(28px,5vw,40px)}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(130px,45%),1fr));gap:10px 18px;margin-top:16px}
+.facts span{display:block;font-size:12px;color:var(--mute)}.facts b{font-weight:600;font-size:17px;white-space:nowrap}
+.lbl{display:block;font-size:13px;color:var(--mute);margin:12px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:40px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--field);font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.bull[aria-pressed=true]{background:var(--up);border-color:var(--up);color:#fff}.chip.bear[aria-pressed=true]{background:var(--dn);border-color:var(--dn);color:#fff}
+textarea.field{width:100%;min-height:110px;resize:vertical;line-height:1.5}
+select.field,input.field{width:100%}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px}
+.shot{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--field)}
+.shot img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;cursor:zoom-in;background:var(--line)}
+.shot .row{display:flex;gap:6px;padding:6px;align-items:center}.shot select{flex:1;min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:4px}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center;color:var(--mute);margin-top:12px}
+.drop.over{border-color:var(--acc);color:var(--ink)}
+.drop label{color:var(--acc);font-weight:600;cursor:pointer;text-decoration:underline}
+.align{font-weight:600;padding:3px 10px;border-radius:99px;font-size:13px}
+.align.w{background:color-mix(in srgb,var(--up) 16%,transparent);color:var(--up)}.align.a{background:color-mix(in srgb,var(--dn) 16%,transparent);color:var(--dn)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:14px}
+.toggle{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500}
+.toggle input{width:22px;height:22px;accent-color:var(--acc)}
+#lb{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center}
+#lb.on{display:flex}#lb img{max-width:96vw;max-height:88vh;object-fit:contain}
+#lb button{position:absolute;background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:99px;width:48px;height:48px;font-size:22px}
+#lbx{top:14px;right:14px}#lbp{left:10px;top:50%}#lbn{right:10px;top:50%}
+#lbc{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:#ddd;font-size:14px}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);max-width:420px;width:calc(100% - 32px)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+</style>
+<div id="lb" role="dialog" aria-label="Screenshot"><img alt=""><button id="lbx" aria-label="Close">×</button><button id="lbp" aria-label="Previous">‹</button><button id="lbn" aria-label="Next">›</button><div id="lbc"></div></div>
+<dialog id="dlg"><h3 id="dlgt"></h3><p id="dlgm" class="muted"></p><input id="dlgi" class="field" autocomplete="off" style="display:none"><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" id="dlgc">Cancel</button><button class="btn danger" id="dlgo">Confirm</button></div></dialog>
+
+<script type="module" src="/src/app.js"></script>
+
+</body>
+</html>
