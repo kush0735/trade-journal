@@ -47,6 +47,21 @@ Open the app in Safari, tap **Share → Add to Home Screen**. It opens full scre
    No export handy? **Trades → + Add trade** lets you enter a trade by hand: instrument, direction, entry, and one row per exit for partials. Trades added this way can be edited later from their page.
 3. **Trades → To review**: open each trade, set the bias, setup, grade and notes, upload or paste screenshots, and tick **Review complete**.
 
+## Weekly review
+
+Open **Review** once a week (or pick any period at the top). You don't need to reopen every trade; the tab reads them for you:
+
+- **Grade and process score.** A letter grade for how well you followed your process (plan flag, mistake tags, notes, re-entries after losses), kept separate from P&L.
+- **Process vs outcome.** Every reviewed trade sorted into earned wins, lucky wins, good losses and deserved losses.
+- **Leaks and edges.** Sessions, setups, hours, grades, emotions, mistakes, trade number in the day, note themes and more, ranked by how much money each cost or added against your normal rate, with a confidence level and a check against your history before the period.
+- **Behaviour patterns.** Quick re-entries after a loss, overtrading late in the day, holding losers longer than winners, winners cut short of your target R, losses past 1R, sizing up after a loss, and outsized red days.
+- **Notes coach.** Reads your pre-trade plan and notes, finds the themes you write about (FOMO, revenge, hesitation, impatience, moved stops, patience, confirmation and more, with negation handled, so "didn't chase" doesn't count as chasing), shows how trades with each theme turned out, learns which of your own words come before losses and before wins, flags lessons you keep writing again, and runs a small model that predicts losing trades from the note text, scored only on trades it never saw.
+- **Feedback on each trade.** Contradictions (followed plan but tagged a mistake, A grade with FOMO in the note), missing pre-trade plans and lessons, and what your history says about what you wrote.
+- **What-if rules.** Replays rules such as "no trades in the NY Lunch session" or "stop after 2 losses" over the period and your whole journal. Adopt the ones you'll follow; the next review checks whether you kept them.
+- **Trades worth opening** and a written review (what went well, what to fix, plan for next period), saved with the period.
+
+The analysis runs in the browser. Notes never leave your journal.
+
 ## Notes
 
 - Free Supabase projects can be paused after a long stretch with no use. If the app stops loading after a break, open the Supabase dashboard and restore the project.

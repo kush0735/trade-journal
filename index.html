@@ -49,7 +49,7 @@ nav a[aria-current]{color:var(--ink);background:var(--panel);box-shadow:inset 0 
 </style>
 <header class="bar"><div class="wrap">
 <div class="brand"><i></i>Trade Journal</div>
-<nav id="nav"><a href="#dashboard">Dashboard</a><a href="#trades">Trades</a><a href="#import">Import</a><a href="#settings">Settings</a></nav>
+<nav id="nav"><a href="#dashboard">Dashboard</a><a href="#trades">Trades</a><a href="#review">Review</a><a href="#import">Import</a><a href="#settings">Settings</a></nav>
 <span id="savestate" aria-live="polite"></span>
 </div></header>
 
@@ -144,6 +144,35 @@ select.field,input.field{width:100%}
 @media(max-width:600px){.xrow{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto}.xrow label:nth-child(3){grid-column:1/3;grid-row:2}.xrow button{grid-row:1/3;grid-column:3;align-self:center}}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);max-width:420px;width:calc(100% - 32px)}
 dialog::backdrop{background:rgba(0,0,0,.5)}
+</style>
+<style>
+.vhead{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.vhead h2{font-size:22px}
+.gradebox{display:flex;flex-direction:column;align-items:center;justify-content:center;width:96px;height:96px;border-radius:14px;border:2px solid var(--line);flex:none}
+.gradebox b{font-size:44px;line-height:1}.gradebox span{font-size:11px;color:var(--mute);margin-top:4px}
+.gA,.gB{border-color:var(--up)}.gA b,.gB b{color:var(--up)}.gC b{color:var(--acc)}.gC{border-color:var(--acc)}.gD,.gF{border-color:var(--dn)}.gD b,.gF b{color:var(--dn)}
+.quads{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr));gap:10px}
+.quad{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--field)}.quad span{font-size:13px;color:var(--mute);display:block}.quad b{font-size:26px;font-weight:600}.quad small{margin-left:8px;color:var(--mute)}.quad p{margin:4px 0 0;font-size:13px;color:var(--mute)}
+.quad.g{border-left:4px solid var(--up)}.quad.w{border-left:4px solid var(--acc)}.quad.n{border-left:4px solid var(--mute)}.quad.b{border-left:4px solid var(--dn)}
+.find{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:10px;background:var(--field)}.find.b{border-left:4px solid var(--dn)}.find.g{border-left:4px solid var(--up)}
+.find p{margin:6px 0 0;font-size:14px}.find .tr a{font-size:13px;margin-right:4px;text-decoration:none}.fh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.conf{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--line);white-space:nowrap}.conf.cHigh{background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--acc)}
+.behs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:10px}
+.beh{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--field)}.beh span{font-size:13px;color:var(--mute)}.beh b{display:block;font-size:17px;margin:2px 0 4px}.beh p{margin:0;font-size:14px}
+.beh.bad{border-left:4px solid var(--dn)}.beh.good{border-left:4px solid var(--up)}
+.callout{border:1px solid color-mix(in srgb,var(--acc) 40%,var(--line));background:color-mix(in srgb,var(--acc) 7%,var(--panel));border-radius:10px;padding:12px 14px}.callout p{margin:6px 0 0;font-size:14px}.callout ol{margin:6px 0 0;padding-left:20px}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:2px 9px;border-radius:99px;background:var(--line);font-weight:500}
+.tag.b{background:color-mix(in srgb,var(--dn) 16%,transparent);color:var(--dn)}.tag.g{background:color-mix(in srgb,var(--up) 16%,transparent);color:var(--up)}
+.tag .x{border:0;background:none;padding:0 0 0 4px;font-size:15px;color:inherit;min-height:0}
+.wchip{display:inline-flex;gap:6px;align-items:baseline;padding:6px 12px;border-radius:99px;border:1px solid var(--line);font-size:14px;background:var(--field)}.wchip small{color:var(--mute);font-size:12px}
+.wchip.b{border-color:color-mix(in srgb,var(--dn) 45%,var(--line))}.wchip.g{border-color:color-mix(in srgb,var(--up) 45%,var(--line))}
+.modelbox{border-top:1px solid var(--line);padding-top:12px}.modelbox p{margin:6px 0 0;font-size:14px}
+.loop{border-left:3px solid var(--acc);padding:4px 0 4px 12px;margin-top:10px;font-size:14px}.loop p{margin:4px 0 0}
+.fb{border-top:1px solid var(--line);padding:12px 0}.fb:first-of-type{border-top:0}.fbh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.fbh a{text-decoration:none}
+.fb .quote{margin:4px 0;font-size:14px;color:var(--mute);font-style:italic;border-left:2px solid var(--line);padding-left:10px}
+.fb ul{margin:6px 0 0;padding-left:18px;font-size:14px}.fb li{margin:3px 0}.fb li.bad::marker{color:var(--dn)}.fb li.good::marker{color:var(--up)}
+.commit{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.commit.b b{color:var(--dn)}.commit.g b{color:var(--up)}
+.wi td{vertical-align:middle}.wi td:first-child{white-space:normal;min-width:220px}
+.mini{margin-top:12px}.mini svg{width:100%;height:220px;display:block}.legend{display:flex;gap:16px;font-size:13px;color:var(--mute);margin-top:6px}.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
 </style>
 <div id="lb" role="dialog" aria-label="Screenshot"><img alt=""><button id="lbx" aria-label="Close">×</button><button id="lbp" aria-label="Previous">‹</button><button id="lbn" aria-label="Next">›</button><div id="lbc"></div></div>
 <dialog id="dlg"><h3 id="dlgt"></h3><p id="dlgm" class="muted"></p><input id="dlgi" class="field" autocomplete="off" style="display:none"><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn" id="dlgc">Cancel</button><button class="btn danger" id="dlgo">Confirm</button></div></dialog>

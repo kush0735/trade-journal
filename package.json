@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test:ui": "MOCK=1 vite build --outDir /tmp/mockdist && python3 test/ui_test.py"
+    "test:ui": "MOCK=1 vite build --outDir /tmp/mockdist && python3 test/ui_test.py && python3 test/review_test.py"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0"

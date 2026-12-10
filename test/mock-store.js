@@ -1,7 +1,8 @@
 // In-memory stand-in for store.js, seeded with sample fills. Test use only.
 import seed from './seed.json';
+import seedReviews from './seed-reviews.json';
 export const configured = true;
-const db = { fills: Object.values(seed).flat(), reviews: {}, days: {}, settings: null };
+const db = { fills: Object.values(seed).flat(), reviews: seedReviews, days: {}, settings: null };
 const blobs = new Map();
 export const getUser = async () => ({ id: 'u1', email: 'test@example.com' });
 export const onAuth = () => {};

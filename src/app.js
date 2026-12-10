@@ -1,10 +1,11 @@
 import * as api from './store.js';
+import { vReview } from './review.js';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const P2=n=>String(n).padStart(2,'0');
 const r2=v=>Math.round(v*100)/100;
-const DEF={risk:100,start:25000,lossLimit:0,maxTrades:0,
+const DEF={risk:100,targetR:2,start:25000,lossLimit:0,maxTrades:0,
  inst:[{root:'MES',name:'Micro E-mini S&P 500',tick:0.25,pv:5,comm:1},{root:'MNQ',name:'Micro E-mini Nasdaq-100',tick:0.25,pv:2,comm:1},{root:'MGC',name:'Micro Gold',tick:0.1,pv:10,comm:1}],
  setups:['FTM','8:00 Reversal','9:30 Reversal','8:00 Continuation','9:30 Continuation','8:30 Reversal'],
  mistakes:['FOMO entry','Moved stop','Early exit','Oversized','Revenge trade','No setup','Ignored session plan'],
@@ -13,7 +14,8 @@ const DEF={risk:100,start:25000,lossLimit:0,maxTrades:0,
 const S={fills:new Map(),months:{},reviews:{},days:{},cfg:null,rd:{},live:false};
 let T=[],EQ=[],USER=null;const assets=true;
 const LS={get(k,d){try{const v=localStorage.getItem('tj.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('tj.'+k,JSON.stringify(v))}catch(e){}}};
-const UI={range:LS.get('range','all'),inst:LS.get('inst','All'),from:LS.get('from',''),to:LS.get('to',''),cal:null,status:'all',setup:'',preview:null};
+const UI={range:LS.get('range','all'),inst:LS.get('inst','All'),from:LS.get('from',''),to:LS.get('to',''),cal:null,status:'all',setup:'',preview:null,
+ rvRange:LS.get('rvRange','lweek'),rvFrom:LS.get('rvFrom',''),rvTo:LS.get('rvTo',''),rvRules:new Set(LS.get('rvRules',[]))};
 const C=()=>Object.assign({},DEF,S.cfg||{});
 const M=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
 const money=(v,sign)=>v==null||isNaN(v)?'–':(sign&&v>0?'+':'')+M.format(v);
@@ -223,7 +225,7 @@ ${p.unk.length?`<p class="dn">Not set up in Settings: ${esc(p.unk.join(', '))}. 
 function vSettings(){const c=C(),n=(f,l,v,h='')=>`<label><span class="lbl">${l}</span><input class="field" type="number" inputmode="decimal" step="any" name="${f}" value="${esc(v||'')}" placeholder="${h}"></label>`;
  const area=(f,l,v)=>`<label><span class="lbl">${l} <span class="muted">(one per line)</span></span><textarea class="field" name="${f}" rows="7">${esc(v)}</textarea></label>`;
  return`<section class="band wrap stack-gap"><h1>Settings</h1><form id="setf" class="stack-gap">
-<div class="panel"><h2>Risk and account</h2><div class="grid" style="gap:0 14px">${n('risk','Fixed risk per trade ($)',c.risk)}${n('start','Starting balance ($)',c.start)}${n('lossLimit','Daily loss limit ($)',c.lossLimit,'Off')}${n('maxTrades','Max trades per day',c.maxTrades,'Off')}</div></div>
+<div class="panel"><h2>Risk and account</h2><div class="grid" style="gap:0 14px">${n('risk','Fixed risk per trade ($)',c.risk)}${n('targetR','Target per trade (R)',c.targetR)}${n('start','Starting balance ($)',c.start)}${n('lossLimit','Daily loss limit ($)',c.lossLimit,'Off')}${n('maxTrades','Max trades per day',c.maxTrades,'Off')}</div></div>
 <div class="panel"><h2>Instruments</h2><div class="scroll"><table class="tbl" id="insts"><thead><tr><th>Root</th><th>Name</th><th>Tick size</th><th>Point value ($)</th><th>Commission per contract, round trip ($)</th><th></th></tr></thead><tbody>
 ${c.inst.map(i=>instRow(i)).join('')}</tbody></table></div><button type="button" class="btn" data-act="addinst" style="margin-top:10px">Add instrument</button></div>
 <div class="panel"><h2>Lists</h2><div class="grid" style="gap:0 14px">${area('setups','Setups',c.setups.join('\n'))}${area('mistakes','Mistakes',c.mistakes.join('\n'))}${area('emotions','Emotions',c.emotions.join('\n'))}${area('grades','Grades',c.grades.join('\n'))}
@@ -281,7 +283,7 @@ function render(keep){const h=location.hash.slice(1)||'dashboard';const v=h.star
  for(const a of document.querySelectorAll('#nav a'))a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v);
  if(!S.rd.f||!S.rd.r)return;const y=window.scrollY;let html;
  if(h.startsWith('trade-'))html=vTrade(h.slice(6));else if(h==='new-trade')html=vEntry();else if(h.startsWith('edit-'))html=vEntry(h.slice(5));else if(h.startsWith('day-'))html=vDay(h.slice(4));
- else if(h==='trades')html=vTrades();else if(h==='import')html=vImport();else if(h==='settings')html=vSettings();else html=vDash();
+ else if(h==='trades')html=vTrades();else if(h==='review')html=vReview({T,C,UI,S,esc,money,fR,pct,cls,nice,stats,today,addD,dowOf,DOW,secOf,hold,tm});else if(h==='import')html=vImport();else if(h==='settings')html=vSettings();else html=vDash();
  $('#main').innerHTML=html;hydrate();entryPreview();roEq.disconnect();if($('#eq')){roEq.observe($('#eq'));drawEq()}
  if(keep)window.scrollTo(0,y)}
 addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
@@ -312,7 +314,10 @@ main.addEventListener('click',async e=>{const el=e.target.closest('[data-act],[d
  else if(a==='delexit'){if(document.querySelectorAll('.xrow').length>1)el.closest('.xrow').remove();entryPreview()}
  else if(a==='dir'){for(const b of el.parentNode.children)b.setAttribute('aria-pressed',b===el);el.closest('div').parentNode.querySelector('[name=dir]').value=el.dataset.v;entryPreview()}
  else if(a==='addinst'){$('#insts tbody').insertAdjacentHTML('beforeend',instRow({root:'',name:'',tick:'',pv:'',comm:''}))}
- else if(a==='delinst')el.closest('tr').remove()});
+ else if(a==='delinst')el.closest('tr').remove();
+ else if(a==='rvrule'){const v=el.dataset.v;UI.rvRules.has(v)?UI.rvRules.delete(v):UI.rvRules.add(v);LS.set('rvRules',[...UI.rvRules]);render(true)}
+ else if(a==='rvadopt'){const r=JSON.parse(el.dataset.rule),cur=(S.days[id]||{}).rwRules||[];if(!cur.some(x=>x.key===r.key&&String(x.v)===String(r.v)))edit('days',id,{rwRules:[...cur,r]},0);render(true)}
+ else if(a==='rvdrop'){const cur=(S.days[id]||{}).rwRules||[];edit('days',id,{rwRules:cur.filter(x=>x.key+':'+x.v!==el.dataset.v)},0);render(true)}});
 main.addEventListener('change',e=>{const el=e.target;
  if(el.dataset.ui){UI[el.dataset.ui]=el.value;LS.set(el.dataset.ui,el.value);if(el.dataset.ui==='inst'||el.dataset.ui==='range')UI.cal=null;render(true);return}
  if(el.dataset.act==='sel'){edit(el.dataset.k,el.dataset.id,{[el.dataset.f]:el.value},0);return}
@@ -378,7 +383,7 @@ async function restore(txt){let b;try{b=JSON.parse(txt)}catch(e){status('That is
   if(b.settings)await api.put('settings','me',b.settings);await reload();status('Saved');location.hash='dashboard'}catch(e){console.warn(e);status('Restore failed')}}
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 function saveSettings(form){const fd=new FormData(form),c=C(),lines=n=>String(fd.get(n)||'').split('\n').map(x=>x.trim()).filter(Boolean);
- const out={...c,risk:+fd.get('risk')||0,start:+fd.get('start')||0,lossLimit:+fd.get('lossLimit')||0,maxTrades:+fd.get('maxTrades')||0,
+ const out={...c,risk:+fd.get('risk')||0,targetR:+fd.get('targetR')||2,start:+fd.get('start')||0,lossLimit:+fd.get('lossLimit')||0,maxTrades:+fd.get('maxTrades')||0,
   setups:lines('setups'),mistakes:lines('mistakes'),emotions:lines('emotions'),grades:lines('grades'),
   sessions:lines('sessions').map(l=>{const m=l.match(/^(\d{1,2}):(\d{2})\s+(.+)$/);return m?{t:P2(m[1])+':'+m[2],n:m[3]}:null}).filter(Boolean),
   inst:[...form.querySelectorAll('#insts tbody tr')].map(tr=>{const g=n=>tr.querySelector(`[name=${n}]`).value.trim();return{root:g('root').toUpperCase(),name:g('name'),tick:+g('tick')||0,pv:+g('pv')||0,comm:+g('comm')||0}}).filter(i=>i.root)};
