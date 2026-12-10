@@ -279,12 +279,17 @@ async function saveEntry(f){const e=readEntry(f),msg=$('#entrymsg');if(e.err){ms
 let pendingRender=false;
 function busy(){const a=document.activeElement;return a&&$('#main').contains(a)&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&a.type!=='checkbox'&&a.type!=='file'))}
 function changed(){T=build();if(busy()){pendingRender=true;return}render(true)}
+// Grow note boxes to fit their text so notes read without inner scrolling
+function fit(t){t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'}
+function fitAll(){requestAnimationFrame(()=>document.querySelectorAll('textarea.field').forEach(t=>{if(t.offsetParent)fit(t)}))}
+addEventListener('resize',()=>fitAll());
+document.addEventListener('toggle',e=>{if(e.target.tagName==='DETAILS')fitAll()},true);
 function render(keep){const h=location.hash.slice(1)||'dashboard';const v=h.startsWith('trade-')||h==='new-trade'||h.startsWith('edit-')?'trades':h.startsWith('day-')?'dashboard':h;
  for(const a of document.querySelectorAll('#nav a'))a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v);
  if(!S.rd.f||!S.rd.r)return;const y=window.scrollY;let html;
  if(h.startsWith('trade-'))html=vTrade(h.slice(6));else if(h==='new-trade')html=vEntry();else if(h.startsWith('edit-'))html=vEntry(h.slice(5));else if(h.startsWith('day-'))html=vDay(h.slice(4));
  else if(h==='trades')html=vTrades();else if(h==='review')html=vReview({T,C,UI,S,esc,money,fR,pct,cls,nice,stats,today,addD,dowOf,DOW,secOf,hold,tm});else if(h==='import')html=vImport();else if(h==='settings')html=vSettings();else html=vDash();
- $('#main').innerHTML=html;hydrate();entryPreview();roEq.disconnect();if($('#eq')){roEq.observe($('#eq'));drawEq()}
+ $('#main').innerHTML=html;hydrate();fitAll();entryPreview();roEq.disconnect();if($('#eq')){roEq.observe($('#eq'));drawEq()}
  if(keep)window.scrollTo(0,y)}
 addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
 $('#main').addEventListener('focusout',()=>setTimeout(()=>{if(pendingRender&&!busy()){pendingRender=false;render(true)}},150));
@@ -329,6 +334,7 @@ main.addEventListener('change',e=>{const el=e.target;
 main.addEventListener('input',e=>{const el=e.target;if(!el.dataset.f||el.dataset.act)return;const v=el.dataset.num?(el.value===''?'':+el.value):el.value;edit(el.dataset.k,el.dataset.id,{[el.dataset.f]:v},800)});
 main.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='entryf')saveEntry(e.target);else saveSettings(e.target)});
 main.addEventListener('input',e=>{if(e.target.closest('#entryf'))entryPreview()});
+main.addEventListener('input',e=>{if(e.target.matches('textarea.field'))fit(e.target)});
 main.addEventListener('dragover',e=>{const d=e.target.closest('[data-drop]');if(d){e.preventDefault();d.classList.add('over')}});
 main.addEventListener('dragleave',e=>{const d=e.target.closest('[data-drop]');if(d)d.classList.remove('over')});
 main.addEventListener('drop',e=>{const d=e.target.closest('[data-drop]');if(!d)return;e.preventDefault();d.classList.remove('over');const fs=[...e.dataTransfer.files];
