@@ -20,6 +20,8 @@ export const THEMES = [
     tip: 'No setup, no trade. A quiet session with zero trades is a good session.' },
   { id: 'overconf', label: 'Overconfidence', kind: 'risk', re: ['overconfiden\\w*', 'sure thing', 'easy money', 'cocky', 'couldn.?t lose', 'knew it would', 'free money', 'on a roll'],
     tip: 'After a strong run, keep size and criteria fixed. Your notes flag this state before give-backs.' },
+  { id: 'reentry', label: 'Re-entering the same idea', kind: 'risk', re: ['one more (try|shot|time)', 'another (try|shot|entry|go)', 'same idea', '(gave|give) (it|this( one)?) (one )?more', 'try again', 'tried it again', 'overtrad\\w*'],
+    tip: 'One idea, one entry. If the first stop is hit, the idea is wrong for now: wait for a new setup with a new reason.' },
   { id: 'frustration', label: 'Frustration', kind: 'risk', re: ['frustrat\\w*', 'annoy\\w*', 'stupid', 'idiot', 'hate', 'ugh', 'again\\b'],
     tip: 'Frustration is a signal to stop for the day, not to size up.' },
 

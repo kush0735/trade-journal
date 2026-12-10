@@ -49,7 +49,7 @@ nav a[aria-current]{color:var(--ink);background:var(--panel);box-shadow:inset 0 
 </style>
 <header class="bar"><div class="wrap">
 <div class="brand"><i></i>Trade Journal</div>
-<nav id="nav"><a href="#dashboard">Dashboard</a><a href="#trades">Trades</a><a href="#review">Review</a><a href="#import">Import</a><a href="#settings">Settings</a></nav>
+<nav id="nav"><a href="#dashboard">Dashboard</a><a href="#trades">Trades</a><a href="#review">Review</a><a href="#insights">Insights</a><a href="#import">Import</a><a href="#settings">Settings</a></nav>
 <span id="savestate" aria-live="polite"></span>
 </div></header>
 
@@ -172,6 +172,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .fb ul{margin:6px 0 0;padding-left:18px;font-size:14px}.fb li{margin:3px 0}.fb li.bad::marker{color:var(--dn)}.fb li.good::marker{color:var(--up)}
 .commit{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.commit.b b{color:var(--dn)}.commit.g b{color:var(--up)}
 .wi td{vertical-align:middle}.wi td:first-child{white-space:normal;min-width:220px}
+.lead{font-size:17px;line-height:1.6;margin:10px 0 0}.dr{margin:6px 0 0;padding-left:18px;font-size:14px}.dr li{margin:4px 0}
+.erk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px}.erk h3{margin:0}.erik.elim h3{color:var(--dn)}.erik.keep h3{color:var(--up)}.erik.reduce h3{color:var(--acc)}
 .mini{margin-top:12px}.mini svg{width:100%;height:220px;display:block}.legend{display:flex;gap:16px;font-size:13px;color:var(--mute);margin-top:6px}.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
 </style>
 <div id="lb" role="dialog" aria-label="Screenshot"><img alt=""><button id="lbx" aria-label="Close">×</button><button id="lbp" aria-label="Previous">‹</button><button id="lbn" aria-label="Next">›</button><div id="lbc"></div></div>

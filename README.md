@@ -88,3 +88,17 @@ npm run build                # production build in dist/
 | `src/store.js` | Supabase data layer (tables, auth, storage) |
 | `supabase/schema.sql` | Tables, row level security and storage bucket |
 | `public/` | App icons and home screen manifest |
+
+## Insights
+
+The Insights tab reads the whole journal at once and writes it up in plain language:
+
+- **One-paragraph summary** of where you stand, what pays you and what costs you.
+- **Timeline and turning points**: cumulative R with the dates where results or discipline shifted (binary segmentation on per-trade R and on clean-trade rate), and for each turn the habits that changed most around it, weighted by how those habits relate to results across the journal.
+- **Eliminate / reduce / improve / keep**, ranked by money.
+- **Best version vs worst version**: traits that separate your best and worst quarter of trades.
+- **Habit trends**: your recent third of trades against the rest.
+- **State effects**: results after a loss, after 2 losses, after a red day, after a big winner.
+- **Rules scorecard** for every rule adopted in a review.
+
+Everything is computed in the browser; nothing leaves the app.

@@ -1,5 +1,6 @@
 import * as api from './store.js';
 import { vReview } from './review.js';
+import { vInsights } from './insights.js';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -288,7 +289,7 @@ function render(keep){const h=location.hash.slice(1)||'dashboard';const v=h.star
  for(const a of document.querySelectorAll('#nav a'))a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v);
  if(!S.rd.f||!S.rd.r)return;const y=window.scrollY;let html;
  if(h.startsWith('trade-'))html=vTrade(h.slice(6));else if(h==='new-trade')html=vEntry();else if(h.startsWith('edit-'))html=vEntry(h.slice(5));else if(h.startsWith('day-'))html=vDay(h.slice(4));
- else if(h==='trades')html=vTrades();else if(h==='review')html=vReview({T,C,UI,S,esc,money,fR,pct,cls,nice,stats,today,addD,dowOf,DOW,secOf,hold,tm});else if(h==='import')html=vImport();else if(h==='settings')html=vSettings();else html=vDash();
+ else if(h==='trades')html=vTrades();else if(h==='review')html=vReview({T,C,UI,S,esc,money,fR,pct,cls,nice,stats,today,addD,dowOf,DOW,secOf,hold,tm});else if(h==='insights')html=vInsights({T,C,UI,S,esc,money,fR,pct,cls,nice,stats,today,addD,dowOf,DOW,secOf,hold,tm});else if(h==='import')html=vImport();else if(h==='settings')html=vSettings();else html=vDash();
  $('#main').innerHTML=html;hydrate();fitAll();entryPreview();roEq.disconnect();if($('#eq')){roEq.observe($('#eq'));drawEq()}
  if(keep)window.scrollTo(0,y)}
 addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});

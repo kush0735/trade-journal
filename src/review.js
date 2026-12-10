@@ -28,7 +28,8 @@ function period(UI, T) {
 }
 
 // Per-trade context: position in the day, time since the last trade, losses before it.
-function context(T) {
+export function bind(ctx) { X = ctx; }
+export function context(T) {
   const byDay = new Map();
   for (const t of T) (byDay.get(t.date) || byDay.set(t.date, []).get(t.date)).push(t);
   for (const arr of byDay.values()) {
@@ -43,7 +44,7 @@ function context(T) {
 
 /* ---------- dimensions and rules ---------- */
 const HOLD = t => t.hold < 120 ? 'under 2 min' : t.hold < 600 ? '2 to 10 min' : t.hold < 1800 ? '10 to 30 min' : '30 min or more';
-function dims(A) {
+export function dims(A) {
   const th = t => [...(A.per.get(t.id)?.themes.values() || [])].filter(x => x.th.kind !== 'context').map(x => x.th.id);
   return [
     { id: 'sess', name: 'Session', f: t => t.sess, lab: v => v + ' session', rule: v => ({ key: 'sess', v, label: 'No trades in the ' + v + ' session' }) },
@@ -65,7 +66,7 @@ function dims(A) {
     { id: 'theme', name: 'Notes', f: t => { const a = th(t); return a.length ? a : null; }, lab: v => 'Notes describing ' + THEMES.find(x => x.id === v).label.toLowerCase(), rule: v => THEMES.find(x => x.id === v).kind === 'risk' ? ({ key: 'theme', v, label: 'No trade you would describe as "' + THEMES.find(x => x.id === v).label.toLowerCase() + '"' }) : null },
   ];
 }
-function skips(r, A) {
+export function skips(r, A) {
   const has = t => A.per.get(t.id)?.themes.has(r.v);
   return {
     sess: t => t.sess === r.v, setup: t => (t.rv.setup || 'No setup') === r.v, hour: t => t.et.slice(11, 13) + ':00' === r.v, dow: t => X.DOW[t.dow] === r.v,
@@ -75,10 +76,10 @@ function skips(r, A) {
     anymistake: t => (t.rv.mistakes || []).length > 0, onlyA: t => !!t.rv.grade && !/^A/.test(t.rv.grade), theme: has,
   }[r.key] || (() => false);
 }
-const ruleId = r => r.key + ':' + r.v;
+export const ruleId = r => r.key + ':' + r.v;
 
 /* ---------- findings ---------- */
-function findings(P, H, D) {
+export function findings(P, H, D) {
   const out = [];
   for (const d of D) {
     const vals = new Map();
